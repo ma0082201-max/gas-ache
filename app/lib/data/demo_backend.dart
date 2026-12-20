@@ -66,7 +66,7 @@ class DemoBackend {
       _history[area.id] = _makeHistory(area.id, now);
     }
 
-    final first = catalog.zones.first.areas.take(3).map((a) => a.id).toList();
+    final first = catalog.zones.first.areas.take(4).map((a) => a.id).toList();
     final second = catalog.zones.length > 2 ? catalog.zones[2].areas.take(2).map((a) => a.id).toList() : first;
     final today = DateTime(now.year, now.month, now.day);
     _notices.addAll([

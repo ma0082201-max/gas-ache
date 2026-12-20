@@ -204,11 +204,14 @@ class DiaryController extends AsyncNotifier<List<DiaryEvent>> {
   @override
   Future<List<DiaryEvent>> build() async {
     final store = ref.watch(diaryStoreProvider);
+    final demo = ref.watch(demoModeProvider);
+    final backend = demo ? ref.watch(demoBackendProvider) : null;
+    final now = ref.watch(timeSourceProvider)();
     var events = await store.load();
     // The preview starts with a week of sample entries so the pattern shows.
-    if (events.isEmpty && ref.watch(demoModeProvider)) {
-      for (final e in ref.read(demoBackendProvider).sampleDiary()) {
-        events = await store.add(e);
+    if (events.isEmpty && backend != null) {
+      for (final e in backend.sampleDiary()) {
+        events = await store.add(e, now: now);
       }
     }
     return events;
