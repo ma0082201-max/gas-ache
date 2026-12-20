@@ -14,6 +14,7 @@ import '../data/admin_service.dart';
 import '../data/ads_service.dart';
 import '../data/alerts_service.dart';
 import '../data/areas.dart';
+import '../data/demo_backend.dart';
 import '../data/diary_store.dart';
 import '../data/history_logic.dart';
 import '../data/models.dart';
@@ -32,6 +33,16 @@ final catalogProvider = Provider<AreaCatalog>((ref) => throw UnimplementedError(
 /// False when Firebase isn't configured yet (placeholder options) or failed to start.
 final firebaseReadyProvider = Provider<bool>((ref) => false);
 
+/// True for the live preview (--dart-define=DEMO=true) and whenever Firebase
+/// isn't available: the app then runs on sample data kept on the phone.
+final demoModeProvider = Provider<bool>((ref) => false);
+
+final demoBackendProvider = Provider<DemoBackend>((ref) {
+  final backend = DemoBackend(ref.watch(catalogProvider), clock: ref.watch(timeSourceProvider));
+  ref.onDispose(backend.dispose);
+  return backend;
+});
+
 // ---------------------------------------------------------------------------
 // Services
 
@@ -43,11 +54,13 @@ final functionsProvider = Provider<FirebaseFunctions>(
 );
 
 final statusRepositoryProvider = Provider<StatusRepository>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoStatusRepository(ref.watch(demoBackendProvider));
   if (!ref.watch(firebaseReadyProvider)) return const OfflineStatusRepository();
   return FirestoreStatusRepository(FirebaseFirestore.instance);
 });
 
 final reportServiceProvider = Provider<ReportService>((ref) {
+  if (ref.watch(demoModeProvider)) return DemoReportService(ref.watch(demoBackendProvider));
   if (!ref.watch(firebaseReadyProvider)) return const UnavailableReportService();
   return FunctionsReportService(ref.watch(functionsProvider), FirebaseAuth.instance);
 });
@@ -61,7 +74,7 @@ final alertsServiceProvider = Provider<AlertsService?>((ref) {
   return AlertsService(FirebaseMessaging.instance, ref.watch(settingsStoreProvider));
 });
 
-final adsServiceProvider = Provider<AdsService>((ref) => AdsService());
+final adsServiceProvider = Provider<AdsService>((ref) => ref.watch(demoModeProvider) ? DemoAdsService() : AdsService());
 
 final isAdminProvider = StreamProvider<bool>((ref) {
   if (!ref.watch(firebaseReadyProvider)) return Stream.value(false);
@@ -189,7 +202,17 @@ final diaryProvider = AsyncNotifierProvider<DiaryController, List<DiaryEvent>>(D
 
 class DiaryController extends AsyncNotifier<List<DiaryEvent>> {
   @override
-  Future<List<DiaryEvent>> build() => ref.watch(diaryStoreProvider).load();
+  Future<List<DiaryEvent>> build() async {
+    final store = ref.watch(diaryStoreProvider);
+    var events = await store.load();
+    // The preview starts with a week of sample entries so the pattern shows.
+    if (events.isEmpty && ref.watch(demoModeProvider)) {
+      for (final e in ref.read(demoBackendProvider).sampleDiary()) {
+        events = await store.add(e);
+      }
+    }
+    return events;
+  }
 
   Future<void> add(DiaryEvent e) async {
     state = AsyncData(await ref.read(diaryStoreProvider).add(e));

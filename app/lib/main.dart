@@ -62,6 +62,7 @@ Future<void> main() async {
       prefsProvider.overrideWithValue(prefs),
       catalogProvider.overrideWithValue(catalog),
       firebaseReadyProvider.overrideWithValue(firebaseReady),
+      demoModeProvider.overrideWithValue(const bool.fromEnvironment('DEMO') || !firebaseReady),
     ],
   );
 

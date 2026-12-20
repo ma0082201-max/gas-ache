@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
 
@@ -11,20 +11,26 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege by default; jobs ask for more only where they need it.
+# Third-party actions are pinned to exact commits (supply-chain safety).
 permissions:
-  contents: write # to save logs and the generated android/ios folders
+  contents: read
 
 jobs:
   backend:
     name: Backend (functions + rules)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write # only to save logs to the ci-logs-backend branch
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
@@ -33,28 +39,32 @@ jobs:
         env:
           LOGS: ${{ runner.temp }}/logs
       - name: Save logs
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: bash ci/save_logs.sh ci-logs-backend
         env:
           LOGS: ${{ runner.temp }}/logs
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   app:
-    name: Flutter app (analyze, test, build Android)
+    name: Flutter app (analyze, test, build Android + web)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
+    permissions:
+      contents: write # save logs and the generated android/ios/web folders
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           cache: true
 
+      # Secrets are never given to pull requests from forks, so these steps
+      # simply do nothing there.
       - name: Firebase config from secrets (optional)
         env:
           FIREBASE_OPTIONS_DART_B64: ${{ secrets.FIREBASE_OPTIONS_DART_B64 }}
@@ -63,7 +73,7 @@ jobs:
           if [ -n "$FIREBASE_OPTIONS_DART_B64" ]; then echo "$FIREBASE_OPTIONS_DART_B64" | base64 -d > app/lib/firebase_options.dart; fi
           if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then mkdir -p app/android/app && echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/android/app/google-services.json; fi
 
-      - name: Upload keystore from secrets (optional)
+      - name: Signing key from secrets (optional)
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -85,35 +95,62 @@ jobs:
         run: bash ci/app_ci.sh
         env:
           LOGS: ${{ runner.temp }}/logs
+          WEB_BASE_HREF: /${{ github.event.repository.name }}/
           SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
           ADMOB_REWARDED_ANDROID: ${{ vars.ADMOB_REWARDED_ANDROID }}
           ORG_GRADLE_PROJECT_ADMOB_APP_ID_ANDROID: ${{ vars.ADMOB_APP_ID_ANDROID }}
 
+      - name: Remove signing files
+        if: always()
+        run: rm -f app/android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
+
       - name: Upload Android builds
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-builds
           if-no-files-found: ignore
+          retention-days: 30
           path: |
             app/build/app/outputs/flutter-apk/app-release.apk
             app/build/app/outputs/bundle/release/app-release.aab
 
-      - name: Save generated android/ios folders to the repo
+      - name: Package the live preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: app/build/web
+
+      - name: Save generated android/ios/web folders to the repo
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
-          git add app/android app/ios app/pubspec.lock app/.metadata
+          git add app/android app/ios app/web app/pubspec.lock app/.metadata
           # Never commit files that came from secrets.
-          git reset -q -- app/android/key.properties app/android/app/google-services.json 2>/dev/null || true
+          git reset -q -- app/android/key.properties app/android/app/google-services.json app/lib/firebase_options.dart 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git -c user.name="gas-ache-ci" -c user.email="ci@users.noreply.github.com" commit -m "Add generated platform folders [skip ci]"
+            git -c user.name="gas-ache-ci" -c user.email="ci@users.noreply.github.com" commit -m "Update generated platform folders [skip ci]"
             git push
           fi
 
       - name: Save logs
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         run: bash ci/save_logs.sh ci-logs-app
         env:
           LOGS: ${{ runner.temp }}/logs
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  preview:
+    name: Publish live preview (GitHub Pages)
+    needs: app
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

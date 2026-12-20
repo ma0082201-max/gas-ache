@@ -1,0 +1,31 @@
+# Weekly pull requests for security and version updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /firebase/functions
+    schedule:
+      interval: weekly
+    groups:
+      functions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /firebase/rules-tests
+    schedule:
+      interval: weekly
+    groups:
+      rules-tests:
+        patterns: ["*"]
+  - package-ecosystem: pub
+    directory: /app
+    schedule:
+      interval: weekly
+    groups:
+      flutter:
+        patterns: ["*"]

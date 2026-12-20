@@ -9,6 +9,7 @@ Works on Windows, macOS and Linux (Python 3.8+).
 """
 from __future__ import annotations
 
+import json
 import plistlib
 import re
 import shutil
@@ -294,6 +295,53 @@ def ios() -> None:
     print("iOS: done")
 
 
+# --------------------------------------------------------------------------- Web (live preview)
+
+def web() -> None:
+    root = APP / "web"
+    if not root.exists():
+        print("Web: skipped (no web/ folder)")
+        return
+    icons = APP / "assets" / "brand" / "web"
+    if icons.exists():
+        (root / "icons").mkdir(exist_ok=True)
+        for name in ("Icon-192.png", "Icon-512.png", "Icon-maskable-192.png", "Icon-maskable-512.png"):
+            if (icons / name).exists():
+                shutil.copyfile(icons / name, root / "icons" / name)
+        if (icons / "favicon.png").exists():
+            shutil.copyfile(icons / "favicon.png", root / "favicon.png")
+
+    manifest_path = root / "manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(read(manifest_path))
+        manifest.update({
+            "name": "Gas Ache? · গ্যাস আছে?",
+            "short_name": "Gas Ache?",
+            "description": "Live gas and power status for Dhaka neighbourhoods (demo).",
+            "background_color": "#14213D",
+            "theme_color": "#14213D",
+            "lang": "bn",
+        })
+        write(manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+
+    index = root / "index.html"
+    if index.exists():
+        h = read(index)
+        h = re.sub(r"<title>.*?</title>", "<title>Gas Ache? · গ্যাস আছে? (demo)</title>", h, count=1, flags=re.S)
+        h = re.sub(r'<meta name="description" content="[^"]*">',
+                   '<meta name="description" content="Live gas and power status for Dhaka neighbourhoods, reported by residents. Demo with sample data.">',
+                   h, count=1)
+        h = re.sub(r'<meta name="apple-mobile-web-app-title" content="[^"]*">',
+                   '<meta name="apple-mobile-web-app-title" content="Gas Ache?">', h, count=1)
+        if 'name="theme-color"' not in h:
+            h = h.replace("<head>", '<head>\n  <meta name="theme-color" content="#14213D">', 1)
+        if 'name="referrer"' not in h:
+            h = h.replace("<head>", '<head>\n  <meta name="referrer" content="no-referrer">', 1)
+        write(index, h)
+    print("Web: done")
+
+
 if __name__ == "__main__":
     android()
     ios()
+    web()

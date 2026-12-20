@@ -6,6 +6,10 @@ Live, crowdsourced gas and power status for Dhaka neighbourhoods. Residents tap 
 - **Backend:** Firebase: Firestore (read-only to the app), Cloud Functions (all writes), Cloud Messaging, App Check, Hosting
 - **Money:** rewarded AdMob ads for extras, plus sponsor cards shown when an area's gas is out
 
+**Try it live (sample data):** https://ma0082201-max.github.io/gas-ache/
+
+**Project tracker:** [ROADMAP.md](ROADMAP.md) · **For contributors and AI assistants:** [CLAUDE.md](CLAUDE.md) · **Security:** [SECURITY.md](SECURITY.md)
+
 To publish it, follow **[docs/DEPLOY.md](docs/DEPLOY.md)**. Store texts and form answers are in **[docs/STORE_LISTING.md](docs/STORE_LISTING.md)**.
 
 ## How it works
@@ -60,5 +64,8 @@ GitHub Actions runs on every push:
 - `firebase/functions`: TypeScript strict build + unit tests (status rules, validation, push messages)
 - `firebase/rules-tests`: security rules tests against the Firestore emulator
 - `app`: `flutter analyze`, unit and widget tests, release APK (+ AAB when the signing key is set)
+
+- `web`: a demo build on sample data, published to GitHub Pages
+- CodeQL security scanning (TypeScript and workflows) and weekly Dependabot updates
 
 Logs of each run are pushed to the `ci-logs-*` branches.

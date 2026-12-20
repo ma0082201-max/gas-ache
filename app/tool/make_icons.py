@@ -4,6 +4,7 @@
 Outputs:
   assets/brand/icon.png             1024x1024 full icon (iOS + legacy Android)
   assets/brand/icon_foreground.png  1024x1024 adaptive-icon foreground (transparent)
+  assets/brand/web/                 icons for the web preview
   ../docs/store/icon_512.png        Google Play hi-res icon
   ../docs/store/feature_graphic.png Google Play feature graphic (1024x500)
 """
@@ -173,6 +174,16 @@ def main() -> None:
     brand.mkdir(parents=True, exist_ok=True)
     app_icon().convert("RGB").save(brand / "icon.png")
     adaptive_foreground().save(brand / "icon_foreground.png")
+    web = brand / "web"
+    web.mkdir(parents=True, exist_ok=True)
+    app_icon(192).convert("RGB").save(web / "Icon-192.png")
+    app_icon(512).convert("RGB").save(web / "Icon-512.png")
+    # Maskable icons get cropped to a circle: keep the flame inside the safe zone.
+    for size in (192, 512):
+        m = Image.new("RGBA", (size, size), NAVY)
+        m.alpha_composite(flame_layer(size, 0.46))
+        m.convert("RGB").save(web / f"Icon-maskable-{size}.png")
+    app_icon(64).save(web / "favicon.png")
     store = APP.parent / "docs" / "store"
     store.mkdir(parents=True, exist_ok=True)
     app_icon(512).convert("RGB").save(store / "icon_512.png")

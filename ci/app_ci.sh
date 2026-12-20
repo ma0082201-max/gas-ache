@@ -36,7 +36,7 @@ cd "$ROOT/app"
 flutter --version > "$LOGS/flutter-version.log" 2>&1
 
 run areas-match cmp ../shared/areas.json assets/areas.json
-run create flutter create --org com.gasache --project-name gas_ache --platforms android,ios .
+run create flutter create --org com.gasache --project-name gas_ache --platforms android,ios,web .
 # `flutter create` adds a sample counter test when none exists; it doesn't apply here.
 if [ -f test/widget_test.dart ] && grep -q "MyApp" test/widget_test.dart; then rm test/widget_test.dart; fi
 run prepare python3 tool/prepare_platforms.py
@@ -54,6 +54,8 @@ if [ "${SKIP_BUILD:-0}" != "1" ]; then
   if [ -f android/key.properties ]; then
     run build-aab flutter build appbundle --release "${DEFINES[@]}"
   fi
+  # Live preview: the web build always runs on sample data.
+  run build-web flutter build web --release --base-href "${WEB_BASE_HREF:-/}" --dart-define=DEMO=true
 fi
 
 echo "---"

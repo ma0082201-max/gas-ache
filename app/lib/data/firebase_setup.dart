@@ -9,7 +9,7 @@ bool get firebaseConfigured => DefaultFirebaseOptions.currentPlatform.projectId 
 
 /// Initialises Firebase and App Check. Safe to call from any isolate, more than once.
 Future<bool> initFirebase() async {
-  if (!firebaseConfigured) return false;
+  if (kIsWeb || !firebaseConfigured) return false;
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

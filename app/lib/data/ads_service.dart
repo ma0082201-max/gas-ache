@@ -80,3 +80,12 @@ class AdsService {
     return finished.future;
   }
 }
+
+/// Used in demo mode: features unlock without showing an ad.
+class DemoAdsService extends AdsService {
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<bool> showRewarded() async => true;
+}

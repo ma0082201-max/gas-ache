@@ -55,6 +55,7 @@ Future<FakeReports> pumpApp(
   Map<String, Object> prefs = const {},
   Map<String, AreaStatus> statuses = const {},
   List<Notice> notices = const [],
+  bool demo = false,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -69,8 +70,12 @@ Future<FakeReports> pumpApp(
       overrides: [
         prefsProvider.overrideWithValue(sp),
         catalogProvider.overrideWithValue(catalog),
-        statusRepositoryProvider.overrideWithValue(FakeRepo(statuses, notices: notices)),
-        reportServiceProvider.overrideWithValue(reports),
+        if (demo)
+          demoModeProvider.overrideWithValue(true)
+        else ...[
+          statusRepositoryProvider.overrideWithValue(FakeRepo(statuses, notices: notices)),
+          reportServiceProvider.overrideWithValue(reports),
+        ],
         timeSourceProvider.overrideWithValue(() => now),
       ],
       child: const GasAcheApp(),
@@ -284,6 +289,41 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, 'পল্লবী'));
       await tester.pumpAndSettle();
       expect(find.text('গ্যাস এলেই জানিয়ে দেব'), findsOneWidget);
+    });
+  });
+
+  group('demo mode (live preview)', () {
+    testWidgets('shows sample data everywhere and says so', (tester) async {
+      await pumpApp(tester, prefs: onboardedEn, demo: true);
+      expect(find.textContaining('Demo: this is sample data'), findsOneWidget);
+
+      await tester.tap(find.text('Diary'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Gas usually comes back around'), findsOneWidget);
+
+      await tester.tap(find.text('Notices'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sample notice'), findsWidgets);
+      expect(find.text('View original notice'), findsNothing, reason: 'sample notices have no source link');
+    });
+
+    testWidgets('a report updates the screen and the diary', (tester) async {
+      await pumpApp(tester, prefs: onboardedEn, demo: true);
+      await tester.tap(find.text('Report what you see'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Power cut'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thanks! Your report helps your neighbours.'), findsOneWidget);
+      expect(find.text('Power cut'), findsWidgets);
+    });
+
+    testWidgets('extras unlock without an ad', (tester) async {
+      await pumpApp(tester, prefs: onboardedEn, demo: true);
+      await tester.tap(find.text('Diary'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Watch an ad to unlock 30 days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Last 30 days'), findsOneWidget);
     });
   });
 }

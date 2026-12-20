@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/strings.dart';
 import '../../core/theme.dart';
-import '../../data/firebase_setup.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../area/area_detail_page.dart';
@@ -49,13 +48,10 @@ class HomePage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            if (!firebaseConfigured)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: InfoBanner(
-                  icon: Icons.construction_rounded,
-                  text: 'Developer build: Firebase is not configured yet. Run "flutterfire configure" (see docs/DEPLOY.md).',
-                ),
+            if (ref.watch(demoModeProvider))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: InfoBanner(icon: Icons.science_outlined, text: s.demoBanner),
               ),
             SectionHeader(
               s.yourAreas,

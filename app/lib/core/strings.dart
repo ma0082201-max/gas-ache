@@ -83,6 +83,7 @@ abstract class S {
   String get latestNotice;
   String get pullToRefresh;
   String get offlineBanner;
+  String get demoBanner;
 
   // Board
   String get boardTitle;
@@ -288,6 +289,8 @@ class _Bn extends S {
   String get pullToRefresh => 'রিফ্রেশ করতে নিচে টানুন';
   @override
   String get offlineBanner => 'অফলাইন · শেষ পাওয়া তথ্য দেখাচ্ছে';
+  @override
+  String get demoBanner => 'ডেমো: এগুলো নমুনা তথ্য। আপনার রিপোর্ট শুধু এই ডিভাইসে থাকে, কোথাও পাঠানো হয় না।';
 
   @override
   String get boardTitle => 'ঢাকা এখন';
@@ -564,6 +567,8 @@ class _En extends S {
   String get pullToRefresh => 'Pull down to refresh';
   @override
   String get offlineBanner => 'Offline · showing last known data';
+  @override
+  String get demoBanner => "Demo: this is sample data. Your reports stay on this device and aren't sent anywhere.";
 
   @override
   String get boardTitle => 'Dhaka now';
