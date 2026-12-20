@@ -1,0 +1,34 @@
+Recreating project ....
+  .idea/modules.xml (created)
+  .idea/workspace.xml (created)
+  .idea/libraries/KotlinJavaRuntime.xml (created)
+  .idea/libraries/Dart_SDK.xml (created)
+  .idea/runConfigurations/main_dart.xml (created)
+  android/gas_ache_android.iml (created)
+  android/app/src/main/kotlin/com/gasache/gas_ache/MainActivity.kt (created)
+  gas_ache.iml (created)
+  web/favicon.png (created)
+  web/index.html (created)
+  web/manifest.json (created)
+  web/icons/Icon-maskable-512.png (created)
+  web/icons/Icon-maskable-192.png (created)
+  web/icons/Icon-192.png (created)
+  web/icons/Icon-512.png (created)
+  .gitignore (created)
+  README.md (created)
+  test/widget_test.dart (created)
+Got dependencies.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Wrote 21 files.
+
+All done!
+You can find general documentation for Flutter at: https://docs.flutter.dev/
+Detailed API documentation is available at: https://api.flutter.dev/
+If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+
+In order to run your application, type:
+
+  $ flutter run
+
+Your application code is in ./lib/main.dart.
+

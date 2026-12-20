@@ -1,0 +1,9 @@
+PASS areas-match
+PASS create
+PASS prepare
+PASS pub-get
+PASS icons
+PASS analyze
+PASS test
+PASS build-apk
+PASS build-web
